@@ -16,7 +16,7 @@ tool needs an ADR. [QUALITY_GATES.md](QUALITY_GATES.md) lists where each runs.
 | Server state | **TanStack Query** (`@tanstack/react-query`) | Through `useTrpc()` with `queryOptions` and `mutationOptions`, inside `use*` hooks. |
 | Forms | **React Hook Form** + **`@hookform/resolvers`** | `useForm({ resolver: standardSchemaResolver(Schema.toStandardSchemaV1(schema)) })` with `standardSchemaResolver` from `@hookform/resolvers/standard-schema`. |
 | Validation and schemas | **Effect 4 Schema** (`effect`, pinned `^4.0.5`) | Procedure inputs (`Schema.toStandardSchemaV1`), form schemas, and environment parsing. |
-| Unit / component / contract / integration tests | **Jest + React Testing Library + Pact 17.1.4** | Five projects: `web` (jsdom), `api` (node), `tooling`, `contract` (Pact consumer/provider), and `integration` (node, real HTTP server). Unit and coverage commands select `web api tooling`; `pnpm test:integration` runs the HTTP tests once in `verify` and in its own required CI lane. |
+| Unit / component / contract / integration tests | **Vitest 5.0.5 + Jest + React Testing Library + Pact 17.1.4** | Vitest runs `scripts` (node). Jest keeps `web` (jsdom), `api` (node), `tooling`, `contract` (Pact consumer/provider), and `integration` (node, real HTTP server). Unit and coverage commands run both runners; `test:tooling` shards tooling and scripts. Scripts collect no coverage. |
 | End-to-end tests | **Playwright** | The behaviour map: one Chromium project per result, running its api and web servers. |
 | Format, import order, general lint | **Biome** | The one formatter and the general-purpose linter. |
 | Policy, React hooks, React Compiler, and React Doctor lint rules | **Oxlint** (`pnpm lint:policy`) | Oxlint runs repository policy, native hooks and Compiler rules (`react/*`), and React Doctor rules through `oxlint-plugin-react-doctor`. Core mutation and loop checks cover all sources; depth and public surfaces cover result sources, including showcase. See [React Doctor rules run as an Oxlint plugin](../decisions/0102-react-doctor-rules-run-as-an-oxlint-plugin.md). |
@@ -46,7 +46,7 @@ tool needs an ADR. [QUALITY_GATES.md](QUALITY_GATES.md) lists where each runs.
 ## Boundaries to respect
 
 - Each lint rule has one owner. Biome owns formatting and general lint; Oxlint owns policy, React hooks, Compiler and React Doctor rules; the React Doctor CLI owns project checks ([ADR 0010](../decisions/0010-lint-engine-ownership.md), [ADR 0015](../decisions/0015-eslint-policy-stack-wiring.md)). Biome is the only formatter.
-- Use Jest for unit tests and Playwright for E2E. A new runner needs an ADR (`pnpm check:adr`). Unit tests assert behaviour and stub stylesheets through `tooling/jest/jest.style-stub.cjs`.
+- Use Vitest for scripts tests, Jest for the remaining unit projects and Playwright for E2E ([Vitest migration](../decisions/0110-vitest-runs-the-unit-tests.md)). A new runner needs an ADR (`pnpm check:adr`). Unit tests assert behaviour and stub stylesheets through `tooling/jest/jest.style-stub.cjs`.
 - Keep server state in TanStack Query, form state in React Hook Form, validation in Effect Schema, transport in tRPC, and primitives in `@repo/ui`.
 - A router library, global store, second schema library (such as zod), second data-fetching library, database client, ORM, auth library or TypeScript runner (`tsx`, `ts-node` for the api) each needs an ADR first. A result keeps its data in memory in the feature's `integrations.ts`.
 

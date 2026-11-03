@@ -1,6 +1,3 @@
-/**
- * @jest-environment node
- */
 import { execFileSync } from 'node:child_process';
 import { basename, matchesGlob, relative } from 'node:path';
 import config from '../jest.config';
@@ -110,7 +107,9 @@ describe('Jest scope over workspace package sources', () => {
 
   it('runs every test file in exactly one project', () => {
     const vitest: { file: string }[] = JSON.parse(
-      execFileSync('node_modules/.bin/vitest', ['list', '--json'], { encoding: 'utf8' }),
+      execFileSync('node_modules/.bin/vitest', ['list', '--json', '--filesOnly'], {
+        encoding: 'utf8',
+      }),
     );
     const runs = [...testsJestRuns(), ...vitest.map(({ file }) => relative(process.cwd(), file))];
     expect(

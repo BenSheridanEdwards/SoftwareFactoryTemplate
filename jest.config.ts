@@ -80,8 +80,8 @@ const config: Config = {
       ...shared,
       displayName: 'tooling',
       testEnvironment: 'node',
-      roots: existingRoots('scripts', 'tooling'),
-      testMatch: ['<rootDir>/scripts/**/*.test.{ts,tsx}', '<rootDir>/tooling/**/*.test.{ts,tsx}'],
+      roots: existingRoots('tooling'),
+      testMatch: ['<rootDir>/tooling/**/*.test.{ts,tsx}'],
     },
   ],
   collectCoverageFrom: [

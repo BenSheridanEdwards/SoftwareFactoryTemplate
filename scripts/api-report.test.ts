@@ -1,6 +1,3 @@
-/**
- * @jest-environment node
- */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmdirSync, symlinkSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';

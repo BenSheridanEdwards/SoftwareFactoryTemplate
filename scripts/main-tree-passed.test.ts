@@ -1,6 +1,3 @@
-/**
- * @jest-environment node
- */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decide, latestConclusion, treeAlreadyPassed } from './main-tree-passed.mjs';
@@ -79,7 +76,7 @@ describe('decide', () => {
     const failing = async () => {
       throw new Error('HTTP 500');
     };
-    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await expect(decide({ api: failing, sha: 'main-sha' })).resolves.toBe(false);
     expect(consoleError).toHaveBeenCalledWith(
       'Running CI: could not prove the tree already passed (HTTP 500).',

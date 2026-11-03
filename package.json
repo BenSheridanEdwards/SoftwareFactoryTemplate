@@ -29,13 +29,13 @@
     "arch:check": "pnpm arch:gate && pnpm arch:diagram && git diff --exit-code docs/architecture/roles.mmd && pnpm api:check",
     "api:report": "node scripts/api-report.mjs --local",
     "api:check": "node scripts/api-report.mjs",
-    "test": "jest --selectProjects web api tooling",
+    "test": "jest --selectProjects web api tooling && vitest run",
     "test:integration": "jest --selectProjects integration",
     "test:contract": "SCARF_ANALYTICS=false PACT_DO_NOT_TRACK=true jest --selectProjects contract --testPathPattern apps/web && SCARF_ANALYTICS=false PACT_DO_NOT_TRACK=true jest --selectProjects contract --testPathPattern apps/api",
     "test:watch": "jest --watch",
     "test:coverage:app": "jest --coverage --selectProjects web api && node tooling/coverage-by-result.mjs",
-    "test:tooling": "jest --selectProjects tooling",
-    "test:coverage": "jest --coverage --selectProjects web api tooling && node tooling/coverage-by-result.mjs",
+    "test:tooling": "node scripts/test-tooling.mjs",
+    "test:coverage": "jest --coverage --selectProjects web api tooling && vitest run && node tooling/coverage-by-result.mjs",
     "coverage:changed": "changed=\"$(git -c core.quotePath=false diff --name-only origin/main...HEAD)\" && CHANGED=\"$changed\" COVERAGE_FILE=coverage/coverage-final.json node scripts/confidence-label.mjs --coverage-gate",
     "tour:probe": "node scripts/software-factory-probes.mjs",
     "e2e": "playwright test",
@@ -109,6 +109,7 @@
     "react-doctor": "0.9.18",
     "size-limit": "^12.1.0",
     "ts-node": "^10.9.2",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vitest": "5.0.5"
   }
 }

@@ -1,6 +1,6 @@
 ---
 name: write-unit-tests
-description: Write Jest + React Testing Library unit/component tests that assert behaviour through the accessibility tree, not implementation detail. Use when adding logic or components, fixing a bug (write the failing test first), or raising coverage in this repository.
+description: Write Jest/Vitest + React Testing Library unit/component tests that assert behaviour through the accessibility tree, not implementation detail. Use when adding logic or components, fixing a bug (write the failing test first), or raising coverage in this repository.
 ---
 
 # Write unit tests
@@ -29,7 +29,7 @@ the failing test first); and coverage below `jest.config.ts`'s 80% threshold.
   hooks unmocked. Models: `apps/web/src/routes/greeting/GreetingPage.test.tsx`
   and `useGreeting.test.tsx` (`renderHook` with a `TestApiProvider` wrapper).
 - Replace dependencies through their seams. `jest.mock` fails `pnpm lint:anti-slop`.
-- Fix console warnings, console errors and Node process warnings; the Jest
+- Fix console warnings, console errors and Node process warnings; the Jest or Vitest
   setup fails the test when it records one. A test that expects a warning
   installs `jest.spyOn(console, 'warn').mockImplementation(() => undefined)`
   itself and asserts the call. Use the same pattern for an expected console error.
@@ -39,7 +39,7 @@ the failing test first); and coverage below `jest.config.ts`'s 80% threshold.
 1. Copy `.agents/templates/component.test.tsx.template` beside the unit as
    `<Name>.test.tsx`. Jest runs three root projects: `web` (jsdom) for
    `{apps,showcase/*}/web/src/**` and `packages/*/src/**`, `api` (node) for
-   `{apps,showcase/*}/api/src/**/*.test.ts`, and `tooling` for `scripts/` and `tooling/`.
+   `{apps,showcase/*}/api/src/**/*.test.ts`, and `tooling` for `tooling/`. Vitest runs `scripts/**/*.test.ts` in its node `scripts` project. Use `vi.fn` and `vi.spyOn` there; keep Jest APIs in Jest projects.
 2. Cover the default state, each user action, and edge cases: empty or blank
    input, api error, validation error.
 3. Run coverage and close every gap the threshold reports.

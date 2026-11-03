@@ -352,7 +352,7 @@
         "**/*.test.{ts,tsx}",
         "**/*.d.ts",
         "**/*.d.mts",
-        "{commitlint,jest,playwright}.config.ts",
+        "{commitlint,jest,vitest,playwright}.config.ts",
         "oxlint.config.ts",
         "{apps,showcase/*}/web/{index.html,vite.config.ts}",
         "{apps,showcase/*}/web/e2e/**",

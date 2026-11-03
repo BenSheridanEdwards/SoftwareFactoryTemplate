@@ -514,7 +514,7 @@ describe('validatePullRequest', () => {
     });
 
     it('passes the PR head to the port and accepts a North Star edit at that head', () => {
-      const northStarCommit = jest.fn((_head: string) => HEAD);
+      const northStarCommit = vi.fn((_head: string) => HEAD);
       const result = check(withField('North Star commit', `- North Star commit: ${HEAD}`), {
         ...INTENT_PORTS,
         northStarCommit,
@@ -524,7 +524,7 @@ describe('validatePullRequest', () => {
     });
 
     it('checks shape only with a null head and calls neither repository port', () => {
-      const noRead = jest.fn(() => {
+      const noRead = vi.fn(() => {
         throw new Error('repository must not be read');
       });
       const ports = { listPrdFiles: noRead, northStarCommit: noRead };
@@ -538,7 +538,7 @@ describe('validatePullRequest', () => {
     });
 
     it('accepts a reason without requesting a PRD listing', () => {
-      const listPrdFiles = jest.fn(() => {
+      const listPrdFiles = vi.fn(() => {
         throw new Error('unused');
       });
       expect(

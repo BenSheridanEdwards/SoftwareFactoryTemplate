@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,7 +17,7 @@ const options = () => ({
   env: {},
   git,
   run: (tool: string) => JSON.stringify(fixture(tool)),
-  append: jest.fn(),
+  append: vi.fn(),
   now: () => new Date('2026-11-01T15:00:00Z'),
 });
 

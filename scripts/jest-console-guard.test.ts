@@ -1,11 +1,10 @@
-/**
- * @jest-environment node
- */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { isInherited } from './jest-global-setup.mjs';
 
+const require = createRequire(import.meta.url);
 const root = resolve('.');
 mkdirSync(join(root, '.scratch'), { recursive: true });
 const directory = mkdtempSync(join(root, '.scratch/jest-console-'));

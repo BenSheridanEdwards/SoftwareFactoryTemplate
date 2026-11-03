@@ -1,6 +1,3 @@
-/**
- * @jest-environment node
- */
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -34,8 +31,6 @@ function lintSeed(path: string, source: string) {
 }
 
 describe('Biome naming overrides', () => {
-  jest.setTimeout(30_000);
-
   it.each([
     'apps/web/src/features/x',
     'apps/api/src/features/x',
