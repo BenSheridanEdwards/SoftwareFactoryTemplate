@@ -109,7 +109,10 @@ describe('Jest scope over workspace package sources', () => {
   });
 
   it('runs every test file in exactly one project', () => {
-    const runs = testsJestRuns();
+    const vitest: { file: string }[] = JSON.parse(
+      execFileSync('node_modules/.bin/vitest', ['list', '--json'], { encoding: 'utf8' }),
+    );
+    const runs = [...testsJestRuns(), ...vitest.map(({ file }) => relative(process.cwd(), file))];
     expect(
       workspaceFiles
         .filter(isTest)
