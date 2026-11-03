@@ -39,7 +39,9 @@ the failing test first); and coverage below `jest.config.ts`'s 80% threshold.
 1. Copy `.agents/templates/component.test.tsx.template` beside the unit as
    `<Name>.test.tsx`. Jest runs three root projects: `web` (jsdom) for
    `{apps,showcase/*}/web/src/**` and `packages/*/src/**`, `api` (node) for
-   `{apps,showcase/*}/api/src/**/*.test.ts`, and `tooling` for `tooling/`. Vitest runs `scripts/**/*.test.ts` in its node `scripts` project. Use `vi.fn` and `vi.spyOn` there; keep Jest APIs in Jest projects.
+   `{apps,showcase/*}/api/src/**/*.test.ts`, and `tooling` for `tooling/`.
+   Vitest runs `scripts/**/*.test.ts` in its node `scripts` project. Use
+   `vi.fn` and `vi.spyOn` there; keep Jest APIs in Jest projects.
 2. Cover the default state, each user action, and edge cases: empty or blank
    input, api error, validation error.
 3. Run coverage and close every gap the threshold reports.
@@ -50,8 +52,9 @@ the failing test first); and coverage below `jest.config.ts`'s 80% threshold.
 pnpm test                 # run the suite
 pnpm test:watch           # TDD loop
 pnpm test:coverage        # enforce the coverage threshold
-pnpm test GreetingPage     # run one file by name
-pnpm test --selectProjects api   # run one Jest project
+pnpm exec jest GreetingPage     # run one Jest file by name
+pnpm exec jest --selectProjects api   # run one Jest project
+pnpm exec vitest run --project scripts # run the scripts project
 ```
 
 ## Done when
