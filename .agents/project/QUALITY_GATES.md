@@ -78,7 +78,8 @@ An EXIT trap records each attempt in `.cache/factory-usage/lint-runs.jsonl`,
 including failed attempts. It reruns staged Biome, `pnpm lint:policy` and the configured anti-slop
 command with JSON reporters and records per-rule counts and unique file paths,
 UTC time, branch, staged tree, HEAD, optional agent/model metadata and hook status.
-Set `FACTORY_USAGE_LOG=0` to turn it off. Collection is local telemetry, not a
+The bypass guard appends a `blocked-bypass` line to the same file each time it
+refuses a command. Set `FACTORY_USAGE_LOG=0` to turn both off. Collection is local telemetry, not a
 gate: logger errors leave the hook result intact. See
 [Record per-rule lint failures on every pre-commit](../decisions/0100-record-per-rule-lint-failures-on-every-pre-commit.md).
 

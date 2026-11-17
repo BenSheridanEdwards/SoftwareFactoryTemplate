@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { parseBiome, parseOxlint, record, runCli } from './lint-usage.mjs';
+import { parseBiome, parseOxlint, record, recordBypass, runCli } from './lint-usage.mjs';
 
 const fixture = (name: string) =>
   JSON.parse(
@@ -191,3 +191,37 @@ test('real hook retains its failure and logs every linter, then passes after rep
   expect(readFileSync(log, 'utf8').trim().split('\n')).toHaveLength(2);
   expect(existsSync(join(folder, 'pnpm-lock.yaml'))).toBe(false);
 }, 30000);
+
+test('records a blocked bypass with Codex attribution and swallows a bad payload', () => {
+  const append = jest.fn();
+  const input = {
+    reason: '--no-verify',
+    env: { CODEX_THREAD_ID: 't', CODEX_MODEL: 'm' },
+    git,
+    append,
+  };
+  recordBypass({
+    ...input,
+    payload: '{"tool_input":{"command":"git push --no-verify"}}',
+    now: () => new Date('2026-11-01T15:00:00Z'),
+  });
+  expect(JSON.parse(append.mock.calls[0]?.[0])).toEqual({
+    schema: 1,
+    event: 'blocked-bypass',
+    timestamp: '2026-11-01T15:00:00.000Z',
+    branch: 'feat/example',
+    agent: 'codex',
+    model: 'm',
+    reason: '--no-verify',
+    command: 'git push --no-verify',
+  });
+  expect(
+    runCli(['--blocked-bypass', 'HUSKY=0'], {
+      ...input,
+      payload: undefined,
+      append: () => {
+        throw new Error('x');
+      },
+    }),
+  ).toBe(0);
+});

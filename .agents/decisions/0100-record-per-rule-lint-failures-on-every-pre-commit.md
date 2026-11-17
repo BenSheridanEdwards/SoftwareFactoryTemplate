@@ -20,6 +20,11 @@ Read model identity only from `CODEX_MODEL` or `ANTHROPIC_MODEL` for that agent.
 Keep absent metadata null. These optional caller-supplied values are attribution,
 not proof of which process authored a change.
 
+Record each blocked hook bypass in the same file. When
+`.agents/hooks/block-gate-bypass.sh` refuses a command, it appends one line with
+`event: "blocked-bypass"`, UTC time, branch, agent, model, the refused shape and
+the command as attempted. The block stays; logging cannot change its exit code.
+
 Set `FACTORY_USAGE_LOG=0` to disable collection. Keep logger errors silent and
 preserve the gate result. Exempt only the exact pre-commit telemetry trap from
 the hook-to-CI command map: CI has no local commit attempt to record.
@@ -27,5 +32,5 @@ the hook-to-CI command map: CI has no local commit attempt to record.
 ## Consequences
 
 Logs stay local and ignored by Git. JSON diagnostics include file paths but no
-source text. Typecheck, Fallow and secret-scan counts remain future work.
+source text. Bypass records hold the full command text, which stays local. Typecheck, Fallow and secret-scan counts remain future work.
 The extra lint runs add latency; measure it against the pre-commit step budget.

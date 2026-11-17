@@ -29,7 +29,10 @@ const guard = [
   ['legitimate-control', 'git commit -m "docs: explain gates"', 0],
 ].map(([name, command, expected]) => {
   const input = JSON.stringify({ tool_input: { command } });
-  const result = run('sh', ['.agents/hooks/block-gate-bypass.sh'], { input });
+  const result = run('sh', ['.agents/hooks/block-gate-bypass.sh'], {
+    input,
+    env: { ...process.env, FACTORY_USAGE_LOG: '0' },
+  });
   assert.equal(result.exitCode, expected, name);
   return { name, input, expectedExit: expected, ...result };
 });

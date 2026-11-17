@@ -1,10 +1,20 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const HOOK = resolve(ROOT, '.agents/hooks/block-gate-bypass.sh');
+// The repo's own usage log must not fill with these fixtures (ADR 0100).
+const QUIET = { ...process.env, FACTORY_USAGE_LOG: '0' };
 const HOOK_ARG = `\${CLAUDE_PROJECT_DIR}/.agents/hooks/block-gate-bypass.sh`;
 
 /** Pipe a Bash command into the hook as Claude Code's PreToolUse JSON. */
@@ -17,7 +27,11 @@ function runHook(shell: string, command: string, description = 'Run a git comman
     tool_name: 'Bash',
     tool_input: { command, description },
   };
-  const result = spawnSync(shell, [HOOK], { input: JSON.stringify(payload), encoding: 'utf8' });
+  const result = spawnSync(shell, [HOOK], {
+    input: JSON.stringify(payload),
+    encoding: 'utf8',
+    env: QUIET,
+  });
   return { status: result.status, stderr: result.stderr };
 }
 
@@ -158,6 +172,7 @@ function runCodexHook(command: string, cwd: string) {
   };
   const result = spawnSync('sh', ['-c', entry.hooks[0].command], {
     cwd,
+    env: QUIET,
     input: JSON.stringify(payload),
     encoding: 'utf8',
   });
@@ -195,6 +210,7 @@ function runCursorHook(input: string) {
   const [hook] = hooks.hooks.beforeShellExecution;
   const result = spawnSync('sh', ['-c', hook.command], {
     cwd: ROOT,
+    env: QUIET,
     input,
     encoding: 'utf8',
   });
@@ -267,6 +283,7 @@ describe('.claude/settings.json', () => {
           tool_input: { command },
         }),
         encoding: 'utf8',
+        env: QUIET,
       });
 
     const blocked = run('git commit --no-verify -m "probe"');
@@ -290,5 +307,82 @@ describe('.claude/settings.json', () => {
     [...hooks].forEach((hook) => {
       expect(hook).toMatchObject({ type: 'command', command: 'sh', args: [HOOK_ARG] });
     });
+  });
+});
+
+/** A throwaway checkout holding the hook and the usage logger, on branch feat/bypass-log. */
+function checkout() {
+  const root = mkdtempSync(join(tmpdir(), 'bypass-log-'));
+  ['.agents/hooks/block-gate-bypass.sh', 'scripts/lint-usage.mjs'].forEach((file) => {
+    mkdirSync(join(root, file, '..'), { recursive: true });
+    copyFileSync(resolve(ROOT, file), join(root, file));
+  });
+  spawnSync('git', ['init', '--quiet', '--initial-branch=feat/bypass-log'], { cwd: root });
+  const log = join(root, '.cache/factory-usage/lint-runs.jsonl');
+  const run = (command: string, env: Record<string, string> = {}) =>
+    spawnSync('sh', [join(root, '.agents/hooks/block-gate-bypass.sh')], {
+      cwd: root,
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+      encoding: 'utf8',
+      env: { ...process.env, ...env },
+    });
+  const records = () =>
+    existsSync(log)
+      ? readFileSync(log, 'utf8')
+          .trim()
+          .split('\n')
+          .map((line) => JSON.parse(line))
+      : [];
+  return { root, run, records };
+}
+
+describe('blocked bypass usage log', () => {
+  it.each([
+    ['git commit --no-verify -m x', '--no-verify'],
+    ['HUSKY=0 git commit -m x', 'HUSKY=0'],
+    ['git commit -n -m x', 'git commit -n'],
+  ])('still blocks %j and appends one record', (command, reason) => {
+    const { run, records } = checkout();
+    const result = run(command, { CLAUDECODE: '1', ANTHROPIC_MODEL: 'claude-test' });
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('switches off the quality gates');
+    expect(records()).toEqual([
+      {
+        schema: 1,
+        event: 'blocked-bypass',
+        timestamp: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/),
+        branch: 'feat/bypass-log',
+        agent: 'claude',
+        model: 'claude-test',
+        reason,
+        command,
+      },
+    ]);
+  });
+
+  it('records no agent or model when none is known', () => {
+    const { run, records } = checkout();
+    expect(run('git push --no-verify').status).toBe(2);
+    expect(records()).toMatchObject([{ agent: null, model: null }]);
+  });
+
+  it.each([
+    'git commit -m "fix: probe"',
+    'git commit -m "docs: mention --no-verify and HUSKY=0"',
+  ])('records nothing for the normal commit %j', (command) => {
+    const { run, records } = checkout();
+    expect(run(command, { CLAUDECODE: '1' })).toMatchObject({ status: 0, stderr: '' });
+    expect(records()).toEqual([]);
+  });
+
+  it('keeps the block when logging is off or the logger breaks', () => {
+    const { root, run, records } = checkout();
+    const off = run('git commit --no-verify -m x', { FACTORY_USAGE_LOG: '0' });
+    expect(off.status).toBe(2);
+    expect(records()).toEqual([]);
+    writeFileSync(join(root, 'scripts/lint-usage.mjs'), "throw new Error('broken');\n");
+    const broken = run('git commit --no-verify -m x');
+    expect(broken).toMatchObject({ status: 2, stderr: off.stderr });
+    expect(records()).toEqual([]);
   });
 });

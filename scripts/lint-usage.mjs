@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, realpathSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const LOG_DIRECTORY = '.cache/factory-usage';
@@ -47,8 +47,7 @@ function optionalGit(git, ...args) {
   }
 }
 
-export function record({ exitCode, env, git, run, append, now }) {
-  if (env.FACTORY_USAGE_LOG === '0') return;
+function attribution(env) {
   const agent = env.CODEX_THREAD_ID
     ? 'codex'
     : env.CLAUDECODE
@@ -56,6 +55,33 @@ export function record({ exitCode, env, git, run, append, now }) {
       : env.CURSOR_AGENT
         ? 'cursor'
         : null;
+  const model =
+    agent === 'codex'
+      ? env.CODEX_MODEL || null
+      : agent === 'claude'
+        ? env.ANTHROPIC_MODEL || null
+        : null;
+  return { agent, model };
+}
+
+export function recordBypass({ reason, payload, env, git, append, now }) {
+  if (env.FACTORY_USAGE_LOG === '0') return;
+  const command = JSON.parse(payload).tool_input?.command;
+  append(
+    `${JSON.stringify({
+      schema: 1,
+      event: 'blocked-bypass',
+      timestamp: now().toISOString(),
+      branch: optionalGit(git, 'symbolic-ref', '--quiet', '--short', 'HEAD'),
+      ...attribution(env),
+      reason,
+      command: typeof command === 'string' ? command : null,
+    })}\n`,
+  );
+}
+
+export function record({ exitCode, env, git, run, append, now }) {
+  if (env.FACTORY_USAGE_LOG === '0') return;
   const tools = [
     parseBiome(JSON.parse(run('biome'))),
     parseOxlint(JSON.parse(run('oxlint-policy')), 'oxlint-policy'),
@@ -67,13 +93,7 @@ export function record({ exitCode, env, git, run, append, now }) {
     branch: optionalGit(git, 'symbolic-ref', '--quiet', '--short', 'HEAD'),
     attempt: git('write-tree').trim(),
     head: optionalGit(git, 'rev-parse', '--verify', 'HEAD'),
-    agent,
-    model:
-      agent === 'codex'
-        ? env.CODEX_MODEL || null
-        : agent === 'claude'
-          ? env.ANTHROPIC_MODEL || null
-          : null,
+    ...attribution(env),
     passed: exitCode === 0,
     hookExitCode: exitCode,
     tools,
@@ -123,22 +143,36 @@ function run(tool) {
   return result.stdout;
 }
 
+const dependenciesFor = () => ({
+  env: process.env,
+  git: (...args) =>
+    execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }),
+  append: (line) => {
+    mkdirSync(LOG_DIRECTORY, { recursive: true });
+    appendFileSync(`${LOG_DIRECTORY}/lint-runs.jsonl`, line);
+  },
+  now: () => new Date(),
+});
+
 export function runCli(argv, dependencies = {}) {
   try {
+    const blocked = argv.indexOf('--blocked-bypass');
+    if (blocked >= 0) {
+      recordBypass({
+        reason: argv[blocked + 1] ?? null,
+        payload: readFileSync(0, 'utf8'),
+        ...dependenciesFor(),
+        ...dependencies,
+      });
+      return 0;
+    }
     const index = argv.indexOf('--hook-exit');
     const exitCode = Number(argv[index + 1]);
     if (index < 0 || !Number.isInteger(exitCode) || exitCode < 0) return 0;
     record({
       exitCode,
-      env: process.env,
-      git: (...args) =>
-        execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }),
       run,
-      append: (line) => {
-        mkdirSync(LOG_DIRECTORY, { recursive: true });
-        appendFileSync(`${LOG_DIRECTORY}/lint-runs.jsonl`, line);
-      },
-      now: () => new Date(),
+      ...dependenciesFor(),
       ...dependencies,
     });
   } catch {
