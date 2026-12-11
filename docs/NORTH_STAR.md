@@ -113,6 +113,27 @@ Targets, with no gate yet:
 - A measure of velocity with AI.
 - The open source goal. Its measure sits outside this repo.
 
+## Evidence from a second change
+
+A maintainer should be able to take a fresh copy, ship a change and hand the
+next one to another engineer without the template author stepping in.
+
+1. Use the existing reproducibility test in an isolated copy. Keep the first
+   change small. Have a fresh session make a second change from the same
+   conventions. Include one deliberate violation and check which gate catches it.
+2. Save the template revision, commands, time to a clean run, manual fixes
+   and any rule the second author had to ask about. If a gate misses the
+   violation, fix that before optimising setup. Otherwise remove the first
+   repeat source of confusion and run the same exercise again.
+3. Compare this rehearsal with voluntary reports from downstream maintainers.
+   Count independent projects shipping a second change within 30 days out of
+   those that started. Report unknowns separately. A copy or a star is not
+   evidence of use.
+
+Use repeat requests for help to evaluate optional onboarding support. Keep
+the template self-contained and free to adopt. Do not put customer details
+in this repository or add a service dependency to measure adoption.
+
 ## Non-goals
 
 - It is not a repo skeleton. It is the factory: rules, gates, proof and the example they check.
