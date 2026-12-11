@@ -131,8 +131,8 @@ next one to another engineer without the template author stepping in.
    evidence of use.
 
 Use repeat requests for help to evaluate optional onboarding support. Keep
-the template self-contained and free to adopt. Do not put customer details
-in this repository or add a service dependency to measure adoption.
+the template self-contained and free to adopt. Keep customer details
+private and measure adoption through voluntary reports.
 
 ## Non-goals
 
